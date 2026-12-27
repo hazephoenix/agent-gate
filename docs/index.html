@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agent-Gate — Deterministic MCP, Supabase RLS, Meta CAPI & AI-Visibility (GEO) Gate</title>
+  <meta name="description" content="Zero-dependency deterministic security & telemetry CI gate, Stdio MCP Server, and Agent Skill for Supabase RLS, MCP schemas, payment webhooks, Meta CAPI & /llms.txt GEO." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Agent-Gate",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS, Linux, Windows",
+    "softwareVersion": "2.5.0",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "url": "https://hazephoenix.github.io/agent-gate/",
+    "downloadUrl": "https://github.com/hazephoenix/agent-gate",
+    "description": "Zero-dependency Python CLI, Stdio MCP Server, and Agent Skill for Supabase RLS, MCP tool verification, payment webhook idempotency, and Meta CAPI / AI-Search GEO diagnostics."
+  }
+  </script>
+  <style>
+    body { background:#0b1020; color:#e6edf7; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; margin:0; padding:32px 20px; line-height:1.55; }
+    .wrap { max-width:980px; margin:0 auto; }
+    .hero { background:linear-gradient(135deg,#112240,#1b3358); border:1px solid #2e4f82; border-radius:16px; padding:28px; margin-bottom:24px; }
+    h1 { margin:0 0 10px; font-size:28px; color:#7dd3fc; }
+    h2 { color:#93c5fd; font-size:20px; margin-top:24px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; margin:20px 0; }
+    .card { background:#11192e; border:1px solid #26355c; border-radius:14px; padding:18px; }
+    code, pre { background:#090d18; color:#a7f3d0; border-radius:8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    pre { padding:14px; overflow:auto; border:1px solid #1e293b; font-size:13px; }
+    code { padding:2px 6px; font-size:13px; }
+    .btns { display:flex; gap:12px; flex-wrap:wrap; margin-top:16px; }
+    .btn { background:#0284c7; color:#fff; padding:10px 16px; border-radius:9px; font-weight:700; text-decoration:none; font-size:14px; }
+    .btn-sec { background:#1e293b; color:#93c5fd; border:1px solid #334155; padding:10px 16px; border-radius:9px; text-decoration:none; font-size:14px; }
+    textarea { width:100%; box-sizing:border-box; min-height:110px; background:#090d18; color:#e6edf7; border:1px solid #334155; border-radius:10px; padding:12px; font-family:ui-monospace,monospace; font-size:13px; }
+    button { background:#16a34a; color:#fff; border:none; padding:10px 18px; border-radius:9px; font-weight:700; cursor:pointer; margin-top:10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Agent-Gate v2.5.0</h1>
+      <p>Zero-dependency deterministic security &amp; telemetry CI gate, <b>Stdio MCP Server</b>, and <b>Agent Skill</b> for Supabase RLS (<code>CVE-2025-48757</code>), MCP tool schemas, Stripe/Paddle webhook idempotency, Meta CAPI deduplication, and AI Search Visibility (<code>/llms.txt</code> &amp; Schema.org GEO).</p>
+      <div class="btns">
+        <a class="btn" href="https://github.com/hazephoenix/agent-gate">GitHub Repository (MIT)</a>
+        <a class="btn-sec" href="https://github.com/hazephoenix/apify-geo-capi-actors">Zero-Proxy Apify Actors</a>
+        <a class="btn-sec" href="./llms.txt">/llms.txt Index</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Instant Browser SQL / Webhook / Pixel Static Check (100% Client-Side, Zero Upload)</h2>
+      <textarea id="snippet">CREATE TABLE public.oauth_tokens (id uuid, token text);
+ALTER TABLE public.oauth_tokens ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow all for service role" ON public.oauth_tokens FOR ALL USING (true);</textarea>
+      <button onclick="runCheck()">Run Deterministic Check</button>
+      <pre id="out">Click "Run Deterministic Check" to inspect snippet locally in your browser.</pre>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>1. Install as Agent Skill</h3>
+        <pre>npx skills add hazephoenix/agent-gate</pre>
+        <p>Works in Claude Code, Cursor, Gemini CLI, Codex &amp; Google Antigravity.</p>
+      </div>
+      <div class="card">
+        <h3>2. Zero-Dependency Stdio MCP</h3>
+        <pre>python3 agent_gate_mcp_server.py</pre>
+        <p>Pure Python 3.10+ stdlib JSON-RPC 2.0 MCP server with read-only annotations.</p>
+      </div>
+      <div class="card">
+        <h3>3. 48-Hour Fixed-Scope Sprints</h3>
+        <p>Need production remediation for Supabase RLS, Server-Side Meta CAPI deduplication, or <code>/llms.txt</code> + Schema.org GEO?</p>
+        <p><b>Contact:</b> <code>guardeden@gmail.com</code></p>
+      </div>
+    </div>
+  </div>
+  <script>
+    function runCheck() {
+      const code = document.getElementById('snippet').value || '';
+      const findings = [];
+      if (/CREATE\s+POLICY[\s\S]{0,200}USING\s*\(\s*(true|1\s*=\s*1)\s*\)/i.test(code) && !/\bTO\s+service_role\b/i.test(code)) {
+        findings.push('[CRITICAL] supabase_rls: Permissive USING(true) policy missing `TO service_role` (defaults to PUBLIC/anon).');
+      }
+      if (/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-z0-9_."]+)/i.test(code) && !/ENABLE\s+ROW\s+LEVEL\s+SECURITY/i.test(code)) {
+        findings.push('[CRITICAL] supabase_rls: Table created without ENABLE ROW LEVEL SECURITY.');
+      }
+      if (/fbq\s*\(\s*['"]track['"]/i.test(code) && !/event_?id/i.test(code)) {
+        findings.push('[HIGH] meta_capi_dedup: Browser fbq track event missing eventID for Server-Side CAPI deduplication.');
+      }
+      document.getElementById('out').textContent = findings.length ? findings.join('\n') : 'PASS: 0 static issues detected in snippet.';
+    }
+  </script>
+</body>
+</html>

@@ -4,16 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-gate"
-version = "2.2.0"
-description = "Zero-dependency deterministic security & telemetry CI gate for MCP servers, Supabase RLS, payment webhooks, and Meta CAPI."
+version = "2.6.0"
+description = "Zero-dependency deterministic security & telemetry CI gate + Stdio/Streamable-HTTP MCP Server for Supabase RLS, MCP tool-poisoning, Stripe webhooks & Meta CAPI."
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
 authors = [{name = "Denis (hazephoenix)"}]
-keywords = ["mcp", "security", "supabase", "rls", "stripe", "meta-capi", "ai-agents", "ci-gate"]
+keywords = ["mcp", "mcp-server", "security", "supabase", "rls", "stripe", "meta-capi", "llms-txt", "geo", "ai-agents"]
+
+[project.urls]
+Homepage = "https://hazephoenix.github.io/agent-gate/"
+Repository = "https://github.com/hazephoenix/agent-gate"
 
 [project.scripts]
 agent-gate = "agent_gate:main"
+agent-gate-mcp = "agent_gate_mcp_server:main"
 
 [tool.setuptools]
-py-modules = ["agent_gate"]
+py-modules = ["agent_gate", "agent_gate_mcp_server"]

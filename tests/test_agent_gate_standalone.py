@@ -67,7 +67,7 @@ class TestAgentGateStandalone(unittest.TestCase):
             self.assertIn("storage_exposure", gates)
             self.assertIn("meta_capi_dedup", gates)
             self.assertIn("preconsent_telemetry", gates)
-            self.assertIn("AGENT-GATE v2.5.0", html_out.read_text(encoding="utf-8"))
+            self.assertIn("AGENT-GATE v2.6.0", html_out.read_text(encoding="utf-8"))
 
     def test_cross_migration_alter_policy_to_service_role_eliminates_false_positive(self) -> None:
         with tempfile.TemporaryDirectory(prefix="ag_mig_") as td:
@@ -88,9 +88,31 @@ class TestAgentGateStandalone(unittest.TestCase):
             )
             self.assertTrue(agent_gate.scan_directory(Path(td))["ok"])
 
-    def test_stdio_mcp_server_protocol_and_annotations(self) -> None:
+    def test_stdio_and_streamable_http_mcp_server_protocol(self) -> None:
         import agent_gate_mcp_server
         self.assertEqual(agent_gate_mcp_server.selftest(), 0)
+
+    def test_security_definer_dynamic_sql_rpc_and_cross_migration_revoke(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="ag_rpc_") as td:
+            mdir = Path(td) / "supabase"
+            mdir.mkdir(parents=True)
+            (mdir / "000_init.sql").write_text(
+                "CREATE OR REPLACE FUNCTION public.exec_migration_sql(sql_query TEXT)\n"
+                "RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$\n"
+                "BEGIN EXECUTE sql_query; END; $$;\n",
+                encoding="utf-8",
+            )
+            r1 = agent_gate.scan_directory(Path(td))
+            self.assertFalse(r1["ok"])
+            self.assertTrue(any("executes dynamic SQL" in f["issue"] for f in r1["findings"]))
+
+            (mdir / "018_restrict.sql").write_text(
+                "REVOKE ALL ON FUNCTION public.exec_migration_sql(TEXT) FROM PUBLIC, anon, authenticated;\n"
+                "GRANT EXECUTE ON FUNCTION public.exec_migration_sql(TEXT) TO service_role;\n",
+                encoding="utf-8",
+            )
+            r2 = agent_gate.scan_directory(Path(td))
+            self.assertTrue(r2["ok"], r2)
 
     def test_quoted_if_not_exists_table_regression_and_noise_filters(self) -> None:
         safe_sql = (

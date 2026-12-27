@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-VERSION = "2.5.0"
+VERSION = "2.6.0"
 
 LEGAL_NOTICE = (
     "Engineering QA & static/telemetry security diagnostic only (not legal advice). "
@@ -246,11 +246,27 @@ def audit_code_and_telemetry(text: str, source_label: str = "source") -> dict[st
         if not any(tok in low_code for tok in ("event.id", "ev.id", "event['id']", 'event["id"]', "event_id")):
             findings.append({"gate": "payment_webhook", "severity": "HIGH", "target": source_label, "issue": "Payment webhook missing event_id idempotency deduplication", "fix": "Persist unique `event_id` in an atomic DB table/outbox to block double-credit replay."})
 
-    # 5. SECURITY DEFINER missing SET search_path (v2.3.0: support pg_dump quoted SET "search_path")
-    for fn_m in re.finditer(r"CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b[\s\S]{0,800}?SECURITY\s+DEFINER\b[\s\S]{0,260}?(?:\$\$|;)", code_only, flags=re.I):
-        if not re.search(r'SET\s+"?search_path"?(?:\s*=|\s+TO\b)', fn_m.group(0), flags=re.I):
-            findings.append({"gate": "postgres_hardening", "severity": "HIGH", "target": source_label, "issue": "Postgres SECURITY DEFINER function missing SET search_path hardening", "fix": "Add `SET search_path = public, pg_temp` to prevent privilege-escalation shadowing."})
-            break
+    # 5. SECURITY DEFINER missing SET search_path & unrevoked dynamic SQL RPC (PostgREST arbitrary SQL execution)
+    for fn_m in re.finditer(
+        r'CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(["A-Za-z0-9_.]+)\s*\([\s\S]{0,1200}?SECURITY\s+DEFINER\b[\s\S]{0,1200}?\$\$[\s\S]{0,2000}?\$\$',
+        code_only,
+        flags=re.I,
+    ):
+        fn_block = fn_m.group(0)
+        short_fn = fn_m.group(1).replace('"', "").split(".")[-1]
+        if not re.search(r'SET\s+"?search_path"?(?:\s*=|\s+TO\b)', fn_block, flags=re.I):
+            findings.append({"gate": "postgres_hardening", "severity": "HIGH", "target": f"{source_label}:{short_fn}", "issue": "Postgres SECURITY DEFINER function missing SET search_path hardening", "fix": "Add `SET search_path = public, pg_temp` to prevent privilege-escalation shadowing."})
+        if re.search(r"\bEXECUTE\s+(?!PROCEDURE\b|FUNCTION\b)[A-Za-z_\"(]", fn_block, flags=re.I):
+            rev_pat = rf'REVOKE\s+(?:ALL(?:\s+PRIVILEGES)?|EXECUTE)\s+ON\s+FUNCTION\s+["A-Za-z0-9_.]*\b{re.escape(short_fn)}\b[\s\S]{0,120}?\bFROM\s+[^;]*\b(?:PUBLIC|anon)\b'
+            if not re.search(rev_pat, code_only, flags=re.I):
+                findings.append({
+                    "gate": "postgres_hardening",
+                    "severity": "CRITICAL",
+                    "target": f"{source_label}:{short_fn}",
+                    "func_key": short_fn.lower(),
+                    "issue": f"SECURITY DEFINER function '{short_fn}' executes dynamic SQL without REVOKE EXECUTE FROM PUBLIC/anon (PostgREST RPC risk)",
+                    "fix": f"Add `REVOKE ALL ON FUNCTION public.{short_fn} FROM PUBLIC, anon, authenticated; GRANT EXECUTE ON FUNCTION public.{short_fn} TO service_role;`.",
+                })
 
     # 6. Public sensitive Supabase Storage bucket
     if re.search(r"storage\.buckets[\s\S]{0,220}?(?:kyc|invoice|passport|medical|private|receipt|contract)[\s\S]{0,140}?\btrue\b", code_only, flags=re.I):
@@ -276,6 +292,7 @@ def scan_directory(root_dir: Path) -> dict[str, Any]:
     scanned_files = 0
     mcp_manifests = 0
     remediated_policies: set[str] = set()
+    revoked_public_functions: set[str] = set()
     rls_enabled_tables: set[str] = set()
     dropped_tables: set[str] = set()
 
@@ -302,6 +319,8 @@ def scan_directory(root_dir: Path) -> dict[str, Any]:
             remediated_policies.add(f"{m_ap.group(2).replace('\"', '').split('.')[-1]}:{m_ap.group(1).strip('\"')}".lower())
         for m_dp in re.finditer(r'DROP\s+POLICY\s+(?:IF\s+EXISTS\s+)?("[^"]+"|[A-Za-z0-9_]+)\s+ON\s+(["A-Za-z0-9_.]+)', sql_code, flags=re.I):
             remediated_policies.add(f"{m_dp.group(2).replace('\"', '').split('.')[-1]}:{m_dp.group(1).strip('\"')}".lower())
+        for m_rv in re.finditer(r'REVOKE\s+(?:ALL(?:\s+PRIVILEGES)?|EXECUTE)\s+ON\s+FUNCTION\s+(["A-Za-z0-9_.]+)\s*\([^)]*\)[\s\S]{0,120}?\bFROM\s+[^;]*\b(?:PUBLIC|anon)\b', sql_code, flags=re.I):
+            revoked_public_functions.add(m_rv.group(1).replace('"', "").split(".")[-1].lower())
 
     for path in candidate_paths:
         scanned_files += 1
@@ -324,6 +343,10 @@ def scan_directory(root_dir: Path) -> dict[str, Any]:
                 pass
         res = audit_code_and_telemetry(raw, source_label=rel)
         for f in res["findings"]:
+            if path.suffix.lower() == ".sql" and f.get("gate") == "postgres_hardening":
+                fkey = f.get("func_key", "")
+                if fkey and fkey in revoked_public_functions:
+                    continue
             if path.suffix.lower() == ".sql" and f.get("gate") == "supabase_rls":
                 pkey = f.get("policy_key", "")
                 if pkey and (pkey in remediated_policies or pkey.split(":", 1)[0] in dropped_tables):
@@ -332,7 +355,7 @@ def scan_directory(root_dir: Path) -> dict[str, Any]:
                     short_t = f.get("target", "").split(":")[-1].split(".")[-1].lower()
                     if short_t in rls_enabled_tables or short_t in dropped_tables:
                         continue
-            f_clean = {k: v for k, v in f.items() if k != "policy_key"}
+            f_clean = {k: v for k, v in f.items() if k not in ("policy_key", "func_key")}
             all_findings.append(f_clean)
 
     return {

@@ -1,7 +1,7 @@
-# `agent-gate` v2.5.0 — CLI, Stdio MCP Server & Agent Skill
+# `agent-gate` v2.6.0 — CLI, Stdio + Streamable HTTP MCP Server & Agent Skill
 
-[![Tests](https://img.shields.io/badge/tests-5%2F5%20passing-brightgreen.svg)](tests/test_agent_gate_standalone.py)
-[![MCP Server](https://img.shields.io/badge/MCP-stdio%20JSON--RPC%202.0-purple.svg)](agent_gate_mcp_server.py)
+[![Tests](https://img.shields.io/badge/tests-6%2F6%20passing-brightgreen.svg)](tests/test_agent_gate_standalone.py)
+[![MCP Server](https://img.shields.io/badge/MCP-Stdio%20%2B%20Streamable%20HTTP-purple.svg)](agent_gate_mcp_server.py)
 [![Agent Skill](https://img.shields.io/badge/skills.sh-hazephoenix%2Fagent--gate-orange.svg)](skills/agent-gate/SKILL.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero%20(stdlib)-brightgreen.svg)](#)
@@ -24,7 +24,7 @@
 | `supabase_rls` | Tables missing `ENABLE ROW LEVEL SECURITY` and permissive `CVE-2025-48757` (`USING (true)` / `1=1`) |
 | `secret_exposure` | `VITE_` / `NEXT_PUBLIC_` client leaks of `service_role` or `sb_secret_` keys |
 | `payment_webhook` | Stripe / Paddle / Omise webhooks missing signature verification or `event_id` deduplication |
-| `postgres_hardening` | `SECURITY DEFINER` Postgres functions missing `SET search_path` |
+| `postgres_hardening` | `SECURITY DEFINER` functions missing `SET search_path` or executing dynamic SQL (`EXECUTE`) without `REVOKE EXECUTE FROM PUBLIC/anon` |
 | `storage_exposure` | Public Supabase Storage buckets holding KYC / invoice / medical / private documents |
 | `billing_toctou` | Balance/refund read-modify-write race conditions missing `SELECT ... FOR UPDATE` |
 | `meta_capi_dedup` | Meta Pixel conversion events missing `eventID` deduplication |
@@ -48,11 +48,17 @@ python3 agent_gate.py --mcp tools.json --expected-sha256 <pinned_sha256>
 python3 -m unittest -v tests/test_agent_gate_standalone.py
 ```
 
-## Use as an Agent Skill (`skills.sh`) or Stdio MCP Server
+## Use via `uvx` / `pip`, `skills.sh`, Stdio MCP, or Streamable HTTP MCP
 
 ```bash
-# Install into Claude Code / Cursor / Gemini CLI / Codex / Antigravity via skills.sh
+# Run directly from GitHub with zero cloning via uvx
+uvx --from git+https://github.com/hazephoenix/agent-gate agent-gate --scan-dir .
+
+# Install Agent Skill into Claude Code / Cursor / Gemini CLI / Codex / Antigravity
 npx skills add hazephoenix/agent-gate
+
+# Launch Streamable HTTP MCP Server (/mcp, /health, /.well-known/mcp.json)
+python3 agent_gate_mcp_server.py --http --port 8080
 ```
 
 Or add the zero-dependency **Stdio MCP Server** (`agent_gate_mcp_server.py`) to `claude_desktop_config.json` / `mcp_config.json`:

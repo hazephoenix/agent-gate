@@ -1,0 +1,35 @@
+name: agent-gate Security & Telemetry CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+
+jobs:
+  agent-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run standalone deterministic unit test suite
+        run: python3 -m unittest discover -s tests -v
+      - name: Generate demo audit scorecard on ./examples
+        run: |
+          python3 agent_gate.py \
+            --scan-dir ./examples \
+            --soft \
+            --target-name "${{ github.repository }} Demo Vulnerability Suite" \
+            --html agent-gate-scorecard.html \
+            --markdown agent-gate-teardown.md \
+            --receipt agent-gate-receipt.json
+      - name: Upload Scorecard Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-gate-scorecard
+          path: |
+            agent-gate-scorecard.html
+            agent-gate-teardown.md
+            agent-gate-receipt.json

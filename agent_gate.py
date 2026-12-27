@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-VERSION = "2.4.0"
+VERSION = "2.5.0"
 
 LEGAL_NOTICE = (
     "Engineering QA & static/telemetry security diagnostic only (not legal advice). "

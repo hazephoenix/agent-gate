@@ -67,7 +67,7 @@ class TestAgentGateStandalone(unittest.TestCase):
             self.assertIn("storage_exposure", gates)
             self.assertIn("meta_capi_dedup", gates)
             self.assertIn("preconsent_telemetry", gates)
-            self.assertIn("AGENT-GATE v2.4.0", html_out.read_text(encoding="utf-8"))
+            self.assertIn("AGENT-GATE v2.5.0", html_out.read_text(encoding="utf-8"))
 
     def test_cross_migration_alter_policy_to_service_role_eliminates_false_positive(self) -> None:
         with tempfile.TemporaryDirectory(prefix="ag_mig_") as td:
@@ -87,6 +87,10 @@ class TestAgentGateStandalone(unittest.TestCase):
                 encoding="utf-8",
             )
             self.assertTrue(agent_gate.scan_directory(Path(td))["ok"])
+
+    def test_stdio_mcp_server_protocol_and_annotations(self) -> None:
+        import agent_gate_mcp_server
+        self.assertEqual(agent_gate_mcp_server.selftest(), 0)
 
     def test_quoted_if_not_exists_table_regression_and_noise_filters(self) -> None:
         safe_sql = (

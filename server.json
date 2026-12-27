@@ -1,0 +1,11 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.hazephoenix/agent-gate",
+  "description": "Zero-dependency deterministic security & telemetry MCP server for Supabase RLS, MCP tool-poisoning, Stripe webhooks & Meta CAPI.",
+  "status": "active",
+  "repository": {
+    "url": "https://github.com/hazephoenix/agent-gate",
+    "source": "github"
+  },
+  "version": "2.5.0"
+}

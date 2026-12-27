@@ -1,6 +1,8 @@
-# `agent-gate` v2.4.0
+# `agent-gate` v2.5.0 — CLI, Stdio MCP Server & Agent Skill
 
-[![Tests](https://img.shields.io/badge/tests-4%2F4%20passing-brightgreen.svg)](tests/test_agent_gate_standalone.py)
+[![Tests](https://img.shields.io/badge/tests-5%2F5%20passing-brightgreen.svg)](tests/test_agent_gate_standalone.py)
+[![MCP Server](https://img.shields.io/badge/MCP-stdio%20JSON--RPC%202.0-purple.svg)](agent_gate_mcp_server.py)
+[![Agent Skill](https://img.shields.io/badge/skills.sh-hazephoenix%2Fagent--gate-orange.svg)](skills/agent-gate/SKILL.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero%20(stdlib)-brightgreen.svg)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -46,7 +48,27 @@ python3 agent_gate.py --mcp tools.json --expected-sha256 <pinned_sha256>
 python3 -m unittest -v tests/test_agent_gate_standalone.py
 ```
 
+## Use as an Agent Skill (`skills.sh`) or Stdio MCP Server
+
+```bash
+# Install into Claude Code / Cursor / Gemini CLI / Codex / Antigravity via skills.sh
+npx skills add hazephoenix/agent-gate
+```
+
+Or add the zero-dependency **Stdio MCP Server** (`agent_gate_mcp_server.py`) to `claude_desktop_config.json` / `mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "agent-gate": {
+      "command": "python3",
+      "args": ["/path/to/agent-gate/agent_gate_mcp_server.py"]
+    }
+  }
+}
+```
+
 ## Need a 48-Hour Production Fix?
-If `agent-gate` flags critical RLS, webhook, MCP, or Meta CAPI gaps in your stack and you want them patched, verified with regression tests, and shipped cleanly in 48 hours, reach out for a fixed-scope **48h Security & Telemetry Rescue Sprint**.
+If `agent-gate` flags critical RLS, webhook, MCP, or Meta CAPI gaps in your stack and you want them patched, verified with regression tests, and shipped cleanly in 48 hours, reach out for a fixed-scope **48h Security & Telemetry Rescue Sprint** (`guardeden@gmail.com`).
 
 > *Engineering QA & static/telemetry security diagnostic only (not legal advice).*

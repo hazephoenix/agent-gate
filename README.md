@@ -74,6 +74,14 @@ Or add the zero-dependency **Stdio MCP Server** (`agent_gate_mcp_server.py`) to 
 }
 ```
 
+
+## Live Cloud Actors in Official Apify Store (`agent-gate`)
+
+- **[`agent-gate/agent-gate-mcp-server`](https://apify.com/agent-gate/agent-gate-mcp-server)** — Standby Streamable-HTTP MCP Server (`POST /mcp`, OpenAPI v3)
+- **[`agent-gate/agent-gate-mcp-capi-rls-auditor`](https://apify.com/agent-gate/agent-gate-mcp-capi-rls-auditor)** — 4-in-1 AI Search (`GEO`), Meta CAPI, MCP & Supabase RLS Auditor
+- **[`agent-gate/llms-txt-and-geo-schema-generator`](https://apify.com/agent-gate/llms-txt-and-geo-schema-generator)** — Automated `/llms.txt` & `Schema.org JSON-LD` Builder
+- **[`agent-gate/ecom-capi-and-geo-lead-auditor`](https://apify.com/agent-gate/ecom-capi-and-geo-lead-auditor)** — Shopify & WooCommerce Meta CAPI & AI-Shopping Lead Qualifier
+
 ## Need a 48-Hour Production Fix?
 If `agent-gate` flags critical RLS, webhook, MCP, or Meta CAPI gaps in your stack and you want them patched, verified with regression tests, and shipped cleanly in 48 hours, reach out for a fixed-scope **48h Security & Telemetry Rescue Sprint** (`guardeden@gmail.com`).
 

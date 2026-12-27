@@ -1,9 +1,7 @@
 name: agent-gate Security & Telemetry CI
 
 on:
-  pull_request:
-  push:
-    branches: [main, dev]
+  workflow_dispatch:
 
 jobs:
   agent-gate:

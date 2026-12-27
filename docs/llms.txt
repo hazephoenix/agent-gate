@@ -1,0 +1,10 @@
+# Agent-Gate (v2.5.0)
+
+> Zero-dependency deterministic Python security & telemetry CI gate, Stdio MCP Server, and Agent Skill for Supabase RLS (CVE-2025-48757), MCP tool schemas, payment webhook idempotency, Meta CAPI deduplication, and AI Search Visibility (/llms.txt & Schema.org GEO).
+
+## Core Resources
+- [Live Web Demo & Documentation](https://hazephoenix.github.io/agent-gate/)
+- [GitHub Repository (CLI, Stdio MCP Server & Skill)](https://github.com/hazephoenix/agent-gate)
+- [Zero-Proxy Apify Actors (AI Visibility GEO & Meta CAPI)](https://github.com/hazephoenix/apify-geo-capi-actors)
+- [Agent Skill Manifest (skills.sh)](https://github.com/hazephoenix/agent-gate/blob/main/skills/agent-gate/SKILL.md)
+- [MCP Registry Manifest (server.json)](https://github.com/hazephoenix/agent-gate/blob/main/server.json)

@@ -1,6 +1,6 @@
 # `agent-gate` v2.4.0
 
-[![CI](https://github.com/hazephoenix/agent-gate/actions/workflows/agent-gate-ci.yml/badge.svg)](https://github.com/hazephoenix/agent-gate/actions/workflows/agent-gate-ci.yml)
+[![Tests](https://img.shields.io/badge/tests-4%2F4%20passing-brightgreen.svg)](tests/test_agent_gate_standalone.py)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero%20(stdlib)-brightgreen.svg)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

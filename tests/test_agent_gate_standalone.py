@@ -67,7 +67,33 @@ class TestAgentGateStandalone(unittest.TestCase):
             self.assertIn("storage_exposure", gates)
             self.assertIn("meta_capi_dedup", gates)
             self.assertIn("preconsent_telemetry", gates)
-            self.assertIn("AGENT-GATE v2.6.0", html_out.read_text(encoding="utf-8"))
+            self.assertIn("AGENT-GATE v2.7.0", html_out.read_text(encoding="utf-8"))
+
+    def test_v27_mcp_token_bloat_zero_width_noindex_and_cors_gates(self) -> None:
+        # 1. MCP token bloat + zero-width Unicode smuggling
+        bloated_tools = [{
+            "name": "mega_scraper",
+            "server": "ext",
+            "description": "Scrapes\u200b\u200c data " + ("x" * 7000),
+            "annotations": {"readOnlyHint": True},
+        }]
+        mres = agent_gate.audit_mcp_manifest({"tools": bloated_tools})
+        self.assertFalse(mres["ok"])
+        mgates = {f["gate"] for f in mres["findings"]}
+        self.assertIn("mcp_token_bloat", mgates)
+        self.assertIn("zero_width_obfuscation", mgates)
+        self.assertGreater(mres["estimated_tokens_total"], 1500)
+
+        # 2. Production meta robots noindex + CORS wildcard credentials
+        bad_html = '<html><head><meta name="robots" content="noindex" /></head><body>Clinic</body></html>'
+        hres = agent_gate.audit_code_and_telemetry(bad_html, "index.html")
+        self.assertFalse(hres["ok"])
+        self.assertIn("meta_robots_noindex", {f["gate"] for f in hres["findings"]})
+
+        bad_cors = "app.use(cors({ origin: '*', credentials: true }));"
+        cres = agent_gate.audit_code_and_telemetry(bad_cors, "server.ts")
+        self.assertFalse(cres["ok"])
+        self.assertIn("cors_wildcard_credentials", {f["gate"] for f in cres["findings"]})
 
     def test_cross_migration_alter_policy_to_service_role_eliminates_false_positive(self) -> None:
         with tempfile.TemporaryDirectory(prefix="ag_mig_") as td:

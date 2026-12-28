@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-gate"
-version = "2.6.0"
+version = "2.7.0"
 description = "Zero-dependency deterministic security & telemetry CI gate + Stdio/Streamable-HTTP MCP Server for Supabase RLS, MCP tool-poisoning, Stripe webhooks & Meta CAPI."
 readme = "README.md"
 license = {text = "MIT"}

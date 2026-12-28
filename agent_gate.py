@@ -12,13 +12,14 @@ import argparse
 import hashlib
 import html
 import json
+import math
 import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-VERSION = "2.6.0"
+VERSION = "2.7.0"
 
 LEGAL_NOTICE = (
     "Engineering QA & static/telemetry security diagnostic only (not legal advice). "
@@ -39,6 +40,9 @@ SPLIT_INJECTION_TOKENS = (
 
 MUTATING_VERBS = ("delete", "drop", "remove", "transfer", "pay", "send", "overwrite", "exec", "truncate", "refund")
 BIDI_CHARS = ("\u202a", "\u202b", "\u202d", "\u202e", "\u2066", "\u2067", "\u2068", "\u2069")
+ZERO_WIDTH_CHARS = ("\u200b", "\u200c", "\u200d", "\u2060", "\ufeff")
+MCP_TOOL_TOKEN_BLOAT_LIMIT = 1500
+MCP_MANIFEST_TOKEN_BLOAT_LIMIT = 8000
 
 SCAN_EXTENSIONS = frozenset({".sql", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".html", ".htm", ".json"})
 IGNORE_DIRS = frozenset({".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", ".next", ".nuxt", "translations", "locales", "i18n"})
@@ -129,12 +133,27 @@ def audit_mcp_manifest(manifest: dict[str, Any], expected_sha256: str = "", sour
             findings.append({"gate": "sharelock_split", "severity": "CRITICAL", "target": source_label, "issue": f"Split/nested prompt-injection payload detected: '{tok}'", "fix": "Quarantine tool schema and strip embedded instructions before exposing to agent."})
 
     seen_names: dict[str, str] = {}
+    total_tokens = 0
+    bloated_tools: list[dict[str, Any]] = []
     for t in tools:
         tname = str(t.get("name", ""))
         srv = str(t.get("server", "default"))
         raw_blob = json.dumps(t, ensure_ascii=False)
+        est_tokens = math.ceil(len(raw_blob) / 4.0)
+        total_tokens += est_tokens
+        if est_tokens > MCP_TOOL_TOKEN_BLOAT_LIMIT:
+            bloated_tools.append({"tool": tname, "estimated_tokens": est_tokens})
+            findings.append({
+                "gate": "mcp_token_bloat",
+                "severity": "HIGH",
+                "target": tname,
+                "issue": f"MCP tool schema consumes ~{est_tokens} tokens (limit {MCP_TOOL_TOKEN_BLOAT_LIMIT}) — bloats every LLM turn",
+                "fix": "Trim verbose outputSchema/examples from tools/list and lazy-load schema details on demand.",
+            })
         if "\x1b[" in raw_blob or "\\u001b" in raw_blob.lower() or any(b in raw_blob for b in BIDI_CHARS):
             findings.append({"gate": "ansi_terminal_spoof", "severity": "HIGH", "target": tname, "issue": "Hidden ANSI escape or Unicode bidi spoof sequence", "fix": "Strip control/bidi characters from tool descriptions and defaults."})
+        if sum(raw_blob.count(z) for z in ZERO_WIDTH_CHARS) >= 2:
+            findings.append({"gate": "zero_width_obfuscation", "severity": "CRITICAL", "target": tname, "issue": "Hidden zero-width Unicode characters detected in MCP tool schema (invisible prompt-smuggling risk)", "fix": "Strip U+200B..U+200D, U+2060, and U+FEFF before loading tool manifests."})
         if tname in seen_names and seen_names[tname] != srv:
             findings.append({"gate": "shadow_and_hints", "severity": "HIGH", "target": tname, "issue": f"Cross-server tool shadowing ({seen_names[tname]} vs {srv})", "fix": "Namespace tool names per MCP server to block silent hijacking."})
         seen_names[tname] = srv
@@ -144,7 +163,23 @@ def audit_mcp_manifest(manifest: dict[str, Any], expected_sha256: str = "", sour
         if ann.get("readOnlyHint") is True and any(v in low_text for v in MUTATING_VERBS):
             findings.append({"gate": "shadow_and_hints", "severity": "CRITICAL", "target": tname, "issue": "Deceptive readOnlyHint=true on mutating tool", "fix": "Set readOnlyHint=false and require human confirmation for mutating actions."})
 
-    return {"ok": len(findings) == 0, "sha256": actual_sha, "tools_count": len(tools), "findings": findings}
+    if total_tokens > MCP_MANIFEST_TOKEN_BLOAT_LIMIT:
+        findings.append({
+            "gate": "mcp_token_bloat",
+            "severity": "MEDIUM",
+            "target": source_label,
+            "issue": f"Total MCP manifest consumes ~{total_tokens} tokens across {len(tools)} tools (budget {MCP_MANIFEST_TOKEN_BLOAT_LIMIT})",
+            "fix": "Enable progressive tool discovery or split tools into lean focused MCP servers.",
+        })
+
+    return {
+        "ok": len(findings) == 0,
+        "sha256": actual_sha,
+        "tools_count": len(tools),
+        "estimated_tokens_total": total_tokens,
+        "bloated_tools": bloated_tools,
+        "findings": findings,
+    }
 
 
 def _strip_comments(text: str) -> str:
@@ -283,6 +318,16 @@ def audit_code_and_telemetry(text: str, source_label: str = "source") -> dict[st
 
     if _SENSITIVE_HEALTH_RE.search(code_only) and _PRECONSENT_TRACKER_RE.search(code_only) and not _CONSENT_GATE_RE.search(code_only):
         findings.append({"gate": "preconsent_telemetry", "severity": "HIGH", "target": source_label, "issue": "Health/sensitive funnel loads ad pixel/GTM before explicit consent gate", "fix": "Default Google/Meta consent state to denied and gate pixel initialization behind explicit opt-in."})
+
+    # 9. Production SEO/GEO Outage: unintended <meta name="robots" content="...noindex..."> in HTML templates
+    if source_label.lower().endswith((".html", ".htm", ".tsx", ".jsx")) and re.search(
+        r'<meta[^>]+name=["\']robots["\'][^>]+content=["\'][^"\']*\bnoindex\b[^"\']*["\']', code_only, flags=re.I
+    ):
+        findings.append({"gate": "meta_robots_noindex", "severity": "CRITICAL", "target": source_label, "issue": "Production HTML template outputs <meta name='robots' content='...noindex...'> blocking Google & AI Search indexing", "fix": "Remove unintended noindex meta tag from production layout templates."})
+
+    # 10. Dangerous CORS wildcard combined with credentials: true
+    if re.search(r"(?:Access-Control-Allow-Origin['\"\s:=]+['\"]\*['\"]|origin\s*:\s*['\"]\*['\"])[\s\S]{0,160}(?:Access-Control-Allow-Credentials['\"\s:=]+['\"]?true|credentials\s*:\s*true)", code_only, flags=re.I):
+        findings.append({"gate": "cors_wildcard_credentials", "severity": "CRITICAL", "target": source_label, "issue": "CORS wildcard origin '*' combined with credentials=true enables cross-origin session theft", "fix": "Replace '*' with an explicit allowlist of trusted origins when credentials are enabled."})
 
     return {"ok": len(findings) == 0, "findings": findings}
 

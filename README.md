@@ -6,6 +6,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero%20(stdlib)-brightgreen.svg)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Glama MCP Server](https://glama.ai/mcp/servers/hazephoenix/agent-gate/badges/score.svg)](https://glama.ai/mcp/servers/hazephoenix/agent-gate)
 
 **Zero-dependency deterministic security & telemetry CI gate** for MCP servers, vibe-coded SaaS (Supabase / Stripe / Paddle), and ad-tracking funnels (Meta CAPI / Pre-Consent).
 

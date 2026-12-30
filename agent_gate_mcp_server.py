@@ -34,7 +34,7 @@ import agent_gate  # noqa: E402
 
 SUPPORTED_PROTOCOLS = ("2025-03-26", "2024-11-05")
 DEFAULT_PROTOCOL = "2025-03-26"
-UA = "agent-gate-mcp/2.6.0 (+https://github.com/hazephoenix/agent-gate)"
+UA = "agent-gate-mcp/2.8.0 (+https://github.com/hazephoenix/agent-gate)"
 
 LOCAL_DIR_TOOL: dict[str, Any] = {
     "name": "audit_directory",
@@ -57,6 +57,30 @@ LOCAL_DIR_TOOL: dict[str, Any] = {
             "target_name": {"type": "string", "description": "Optional human-readable project label."},
         },
         "required": ["path"],
+    },
+}
+
+LOCAL_TRACE_DIFF_TOOL: dict[str, Any] = {
+    "name": "diff_playwright_traces",
+    "description": (
+        "Stream-diff two Playwright trace.zip archives (pass vs fail) in <1,000 tokens without unpacking binary resources/. "
+        "Scrubs Authorization/Cookie/JWT secrets in RAM and classifies root causes (PRECURSOR_NET_DIFF, PW_166_INERT_LOCK, "
+        "PW_166_RFC6265_COOKIE, RETRY_STATE_LEAK, SELECTOR_OR_TIMING_DRIFT)."
+    ),
+    "annotations": {
+        "title": "Diff Playwright Trace ZIPs",
+        "readOnlyHint": True,
+        "destructiveHint": False,
+        "idempotentHint": True,
+        "openWorldHint": False,
+    },
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "pass_zip": {"type": "string", "description": "Path to passing Playwright trace.zip archive."},
+            "fail_zip": {"type": "string", "description": "Path to failing Playwright trace.zip archive."},
+        },
+        "required": ["pass_zip", "fail_zip"],
     },
 }
 
@@ -255,7 +279,7 @@ def run_live_url_geo_capi_audit(raw_url: str) -> dict[str, Any]:
 
 def get_active_tools(allow_local_fs: bool = True) -> list[dict[str, Any]]:
     if allow_local_fs:
-        return [LOCAL_DIR_TOOL, *REMOTE_SAFE_TOOLS]
+        return [LOCAL_DIR_TOOL, LOCAL_TRACE_DIFF_TOOL, *REMOTE_SAFE_TOOLS]
     return list(REMOTE_SAFE_TOOLS)
 
 
@@ -317,6 +341,13 @@ def handle_jsonrpc_request(req: dict[str, Any], *, allow_local_fs: bool = True) 
                 )
                 bundle = agent_gate.build_report_bundle("MCP Manifest", res["findings"], scanned_files=1)
                 bundle["tofu_sha256"] = res.get("sha256", "")
+            elif tname == "diff_playwright_traces":
+                if not allow_local_fs:
+                    raise PermissionError("diff_playwright_traces is disabled on remote HTTP MCP endpoints.")
+                import trace_diff as _trace_diff
+                p_zip = Path(str(args.get("pass_zip") or "")).expanduser().resolve()
+                f_zip = Path(str(args.get("fail_zip") or "")).expanduser().resolve()
+                bundle = _trace_diff.diff_playwright_traces(p_zip, f_zip)
             elif tname == "audit_live_url_geo_capi":
                 bundle = run_live_url_geo_capi_audit(str(args.get("url") or ""))
             else:
@@ -448,7 +479,7 @@ def selftest() -> int:
     init_r = handle_jsonrpc_request({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-03-26"}})
     assert init_r and init_r["result"]["protocolVersion"] == "2025-03-26"
     tools_stdio = handle_jsonrpc_request({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, allow_local_fs=True)
-    assert tools_stdio and len(tools_stdio["result"]["tools"]) == 4
+    assert tools_stdio and len(tools_stdio["result"]["tools"]) == 5
 
     # 2. Streamable HTTP server live localhost round-trip + remote FS isolation + SSRF block
     srv = ThreadingHTTPServer(("127.0.0.1", 0), make_http_handler(allow_local_fs=False))
@@ -472,7 +503,7 @@ def selftest() -> int:
 
         tl = _rpc({"jsonrpc": "2.0", "id": 10, "method": "tools/list"})
         tnames = [x["name"] for x in tl["result"]["tools"]]
-        assert "audit_directory" not in tnames and "audit_live_url_geo_capi" in tnames
+        assert "audit_directory" not in tnames and "diff_playwright_traces" not in tnames and "audit_live_url_geo_capi" in tnames
 
         fs_blk = _rpc({"jsonrpc": "2.0", "id": 11, "method": "tools/call", "params": {"name": "audit_directory", "arguments": {"path": "."}}})
         assert fs_blk["result"]["isError"] is True

@@ -1,13 +1,13 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.hazephoenix/agent-gate",
-  "description": "Zero-dependency MCP security gate for Supabase RLS, webhooks, DMARC, GEO (/llms.txt) & Meta CAPI.",
-  "status": "active",
+  "title": "Agent Gate Security MCP",
+  "description": "Zero-dependency MCP security gate for Supabase RLS, webhooks, DMARC, GEO (/llms.txt), Meta CAPI & Playwright trace.zip diffing.",
   "repository": {
     "url": "https://github.com/hazephoenix/agent-gate",
     "source": "github"
   },
-  "version": "2.6.0",
+  "version": "2.8.0",
   "remotes": [
     {
       "type": "streamable-http",

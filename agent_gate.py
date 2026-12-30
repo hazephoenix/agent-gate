@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-VERSION = "2.7.0"
+VERSION = "2.8.0"
 
 LEGAL_NOTICE = (
     "Engineering QA & static/telemetry security diagnostic only (not legal advice). "
@@ -522,17 +522,31 @@ def render_html_scorecard(bundle: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="agent-gate v2.2 — Deterministic MCP, Supabase, Payment & CAPI Security Gate")
+    ap = argparse.ArgumentParser(description="agent-gate v2.8 — Deterministic MCP, Supabase, Payment, CAPI & Trace-Diff CI Gate")
     ap.add_argument("--mcp", type=Path, default=None, help="Path to MCP tools JSON manifest")
     ap.add_argument("--expected-sha256", default="", help="Optional pinned TOFU SHA-256 for MCP manifest")
     ap.add_argument("--source", type=Path, default=None, help="Path to single SQL/TS/JS/Py/HTML file")
     ap.add_argument("--scan-dir", type=Path, default=None, help="Directory to recursively scan")
+    ap.add_argument("--trace-diff", nargs=2, metavar=("PASS_ZIP", "FAIL_ZIP"), type=Path, default=None, help="Stream-diff two Playwright trace.zip archives without unpacking resources/")
     ap.add_argument("--target-name", default="", help="Client/project name for report header")
     ap.add_argument("--html", type=Path, default=None, help="Write branded executive HTML scorecard")
     ap.add_argument("--markdown", type=Path, default=None, help="Write 1-page Markdown teardown")
     ap.add_argument("--receipt", type=Path, default=None, help="Write JSON SHA-256 receipt")
     ap.add_argument("--soft", action="store_true", help="Exit 0 even when findings are present")
     args = ap.parse_args(argv)
+
+    if args.trace_diff:
+        import trace_diff as _trace_diff
+        pass_zip, fail_zip = args.trace_diff
+        diff_res = _trace_diff.diff_playwright_traces(pass_zip, fail_zip)
+        if args.markdown:
+            args.markdown.parent.mkdir(parents=True, exist_ok=True)
+            args.markdown.write_text(_trace_diff.render_trace_diff_markdown(diff_res), encoding="utf-8")
+        if args.receipt:
+            args.receipt.parent.mkdir(parents=True, exist_ok=True)
+            args.receipt.write_text(json.dumps(diff_res, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(diff_res, ensure_ascii=False, indent=2))
+        return 0
 
     findings: list[dict[str, str]] = []
     scanned = 0

@@ -22,7 +22,10 @@ python3 agent_gate.py --scan-dir . --target-name "Pre-Deploy Security Gate" --ma
 # 2. Audit an MCP tools/list manifest and verify/pin its canonical TOFU SHA-256
 python3 agent_gate.py --mcp tools.json
 
-# 3. Run as a zero-dependency Stdio MCP Server
+# 3. Diff two Playwright trace.zip files in streaming memory (CI flake root-cause)
+python3 agent_gate.py --trace-diff baseline-trace.zip failing-trace.zip
+
+# 4. Run as a zero-dependency Stdio MCP Server
 python3 agent_gate_mcp_server.py
 ```
 

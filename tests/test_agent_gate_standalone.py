@@ -67,7 +67,7 @@ class TestAgentGateStandalone(unittest.TestCase):
             self.assertIn("storage_exposure", gates)
             self.assertIn("meta_capi_dedup", gates)
             self.assertIn("preconsent_telemetry", gates)
-            self.assertIn("AGENT-GATE v2.7.0", html_out.read_text(encoding="utf-8"))
+            self.assertIn(f"AGENT-GATE v{agent_gate.VERSION}", html_out.read_text(encoding="utf-8"))
 
     def test_v27_mcp_token_bloat_zero_width_noindex_and_cors_gates(self) -> None:
         # 1. MCP token bloat + zero-width Unicode smuggling

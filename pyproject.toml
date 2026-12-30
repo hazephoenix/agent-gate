@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-gate"
-version = "2.7.0"
+version = "2.8.0"
 description = "Zero-dependency deterministic security & telemetry CI gate + Stdio/Streamable-HTTP MCP Server for Supabase RLS, MCP tool-poisoning, Stripe webhooks & Meta CAPI."
 readme = "README.md"
 license = {text = "MIT"}
@@ -21,4 +21,4 @@ agent-gate = "agent_gate:main"
 agent-gate-mcp = "agent_gate_mcp_server:main"
 
 [tool.setuptools]
-py-modules = ["agent_gate", "agent_gate_mcp_server"]
+py-modules = ["agent_gate", "agent_gate_mcp_server", "trace_diff"]

@@ -1,12 +1,11 @@
-# `agent-gate` v2.6.0 — CLI, Stdio + Streamable HTTP MCP Server & Agent Skill
+# `agent-gate` v2.8.0 — CLI, Stdio + Streamable HTTP MCP Server & Agent Skill
 
-[![Tests](https://img.shields.io/badge/tests-6%2F6%20passing-brightgreen.svg)](tests/test_agent_gate_standalone.py)
+[![Tests](https://img.shields.io/badge/tests-9%2F9%20passing-brightgreen.svg)](tests/test_trace_diff.py)
 [![MCP Server](https://img.shields.io/badge/MCP-Stdio%20%2B%20Streamable%20HTTP-purple.svg)](agent_gate_mcp_server.py)
 [![Agent Skill](https://img.shields.io/badge/skills.sh-hazephoenix%2Fagent--gate-orange.svg)](skills/agent-gate/SKILL.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero%20(stdlib)-brightgreen.svg)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Glama MCP Server](https://glama.ai/mcp/servers/hazephoenix/agent-gate/badges/score.svg)](https://glama.ai/mcp/servers/hazephoenix/agent-gate)
 
 **Zero-dependency deterministic security & telemetry CI gate** for MCP servers, vibe-coded SaaS (Supabase / Stripe / Paddle), and ad-tracking funnels (Meta CAPI / Pre-Consent).
 
@@ -30,6 +29,7 @@
 | `billing_toctou` | Balance/refund read-modify-write race conditions missing `SELECT ... FOR UPDATE` |
 | `meta_capi_dedup` | Meta Pixel conversion events missing `eventID` deduplication |
 | `preconsent_telemetry` | Health/sensitive quizzes firing Meta Pixel / GTM prior to explicit consent |
+| `playwright_trace_diff` | Zero-unpack streaming Playwright `trace.zip` diffing (`--trace-diff` CLI & `diff_playwright_traces` MCP tool) for CI flake/timing/request triage |
 
 ## Quickstart (30 Seconds)
 
@@ -45,8 +45,11 @@ python3 agent_gate.py \
 # Scan a single MCP tools manifest against a pinned SHA-256
 python3 agent_gate.py --mcp tools.json --expected-sha256 <pinned_sha256>
 
-# Run standalone unit tests
-python3 -m unittest -v tests/test_agent_gate_standalone.py
+# Diff two Playwright trace.zip files without unpacking to disk
+python3 agent_gate.py --trace-diff baseline-trace.zip failing-trace.zip
+
+# Run unit tests
+python3 -m unittest discover -s tests -v
 ```
 
 ## Use via `uvx` / `pip`, `skills.sh`, Stdio MCP, or Streamable HTTP MCP
@@ -84,6 +87,6 @@ Or add the zero-dependency **Stdio MCP Server** (`agent_gate_mcp_server.py`) to 
 - **[`agent-gate/ecom-capi-and-geo-lead-auditor`](https://apify.com/agent-gate/ecom-capi-and-geo-lead-auditor)** — Shopify & WooCommerce Meta CAPI & AI-Shopping Lead Qualifier
 
 ## Need a 48-Hour Production Fix?
-If `agent-gate` flags critical RLS, webhook, MCP, or Meta CAPI gaps in your stack and you want them patched, verified with regression tests, and shipped cleanly in 48 hours, reach out for a fixed-scope **48h Security & Telemetry Rescue Sprint** (`guardeden@gmail.com`).
+If `agent-gate` flags critical RLS, webhook, MCP, or Meta CAPI gaps in your stack and you want them patched, verified with regression tests, and shipped cleanly in 48 hours, reach out for a fixed-scope **48h Security & Telemetry Rescue Sprint** (`brutskiidenis@gmail.com`).
 
 > *Engineering QA & static/telemetry security diagnostic only (not legal advice).*

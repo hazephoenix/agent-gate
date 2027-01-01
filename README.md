@@ -1,11 +1,12 @@
 # `agent-gate` v2.8.0 — CLI, Stdio + Streamable HTTP MCP Server & Agent Skill
 
-[![Tests](https://img.shields.io/badge/tests-9%2F9%20passing-brightgreen.svg)](tests/test_trace_diff.py)
+[![Tests](https://img.shields.io/badge/tests-15%2F15%20passing-brightgreen.svg)](tests/)
 [![MCP Server](https://img.shields.io/badge/MCP-Stdio%20%2B%20Streamable%20HTTP-purple.svg)](agent_gate_mcp_server.py)
 [![Agent Skill](https://img.shields.io/badge/skills.sh-hazephoenix%2Fagent--gate-orange.svg)](skills/agent-gate/SKILL.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero%20(stdlib)-brightgreen.svg)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![M8ven Score](https://m8ven.ai/badge/mcp/hazephoenix-agent-gate-wuhw97?v=6e92c6270dc0426fa3d2e1489d185492)](https://m8ven.ai/mcp/hazephoenix-agent-gate-wuhw97?s=readme)
 
 **Zero-dependency deterministic security & telemetry CI gate** for MCP servers, vibe-coded SaaS (Supabase / Stripe / Paddle), and ad-tracking funnels (Meta CAPI / Pre-Consent).
 
